@@ -1,0 +1,75 @@
+# Data
+data:
+  train_hdr_dir: "data/train/hdr"       # 16-bit PNG HDR images
+  train_ldr_dir: "data/train/ldr"       # 8-bit PNG LDR ground truth
+  val_hdr_dir:   "data/val/hdr"
+  val_ldr_dir:   "data/val/ldr"
+  # Optional: annotation file for object-centered crop sampling
+  # If provided, local branch crops are centered at GT bounding boxes
+  # Format: COCO JSON or a plain text file with lines: "img_name x1 y1 x2 y2"
+  train_ann_file: null                  # set to path if available
+  val_ann_file:   null
+
+# Model
+model:
+  name: "DITM"
+
+# Training
+train:
+  epochs: 3500
+  batch_size: 4                         # paper increases to 16 gradually; start at 4
+  lr_initial: 1.0e-3
+  lr_final: 1.0e-4                      # reduce lr in final epochs
+  lr_decay_epoch: 3000                  # epoch at which to reduce lr
+  optimizer: "adam"
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  num_workers: 4
+  save_dir: "checkpoints"
+  log_interval: 10                      # log every N batches
+  val_interval: 50                      # validate every N epochs
+  save_interval: 100                    # save checkpoint every N epochs
+
+# Loss
+loss:
+  lambda_cs: 5.0                        # weight for cosine similarity loss (paper eq. 1)
+
+# Architecture
+arch:
+  global_input_size: 256               # paper: resize to 256x256 for global branch
+  local_crop_size: 128                 # paper: 128x128 crops for local branch
+
+# Augmentation
+augmentation:
+  enabled: true
+  # Dark image enhancement (paper sec 3.3.2)
+  dark_enhance:
+    enabled: true
+    night_threshold: 0.3               # mean normalized luminance below this = nighttime
+    exposure_stop_range: [0.5, 1.5]   # s ~ Uniform(0.5, 1.5) stops increase
+    gamma: 2.2                         # beta in paper eq. 3
+  # Noise augmentation (paper sec 3.3.3)
+  noise:
+    enabled: true
+    min_noise_frac: 0.002              # 0.2% of pixel intensity
+    max_noise_frac: 0.20               # 20% of pixel intensity
+  # Contrast augmentation (paper sec 3.3.4)
+  contrast:
+    enabled: true
+    gamma_range: [1.0, 3.0]           # gamma expansion range
+    sigmoid_k_range: [4.0, 12.0]      # sigmoid steepness range
+    shadow_c: 0.004                    # selective shadow suppression factor
+    shadow_t_range: [0.6, 0.7]        # threshold for shadow mask
+  # Color temperature (paper sec 3.3.5)
+  color_temp:
+    enabled: true
+    min_k: 2000                        # minimum color temperature in Kelvin
+    max_k: 10000                       # maximum color temperature in Kelvin
+
+# Testing
+test:
+  hdr_dir: "data/test/hdr"
+  ldr_dir: "data/test/ldr"            # ground truth (optional, for metrics)
+  checkpoint: "checkpoints/best.pth"
+  output_dir: "outputs/test"
+  save_images: true
