@@ -116,7 +116,10 @@ class HDRAugmentor:
         if choice == 0:
             # Option A – gamma expansion (easy)
             gamma_val = np.random.uniform(*gamma_range)
-            hdr_img = hdr_img ** gamma_val
+            lum = 0.2126*hdr_img[:,:,0] + 0.7152*hdr_img[:,:,1] + 0.0722*hdr_img[:,:,2]
+            lum_mapped = lum ** gamma_val
+            ratio = lum_mapped / (lum + 1e-8)
+            hdr_img = hdr_img * ratio[:,:,np.newaxis]
 
         elif choice == 1:
             # Option B – sigmoid contrast stretching (medium)
